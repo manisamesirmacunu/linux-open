@@ -1,29 +1,3 @@
-# 2. Where to run the commands
-
-Unless a section says otherwise, run the commands in a **Linux Bash terminal**.
-
-You may use:
-
-- The terminal on the school Linux machine
-
-- A terminal after connecting to `enos` using SSH
-
-- A terminal on your own Linux virtual machine
-
-Do not enter these commands:
-
-- Inside Python
-
-- Inside Vim unless the instructions specifically say to edit a file
-
-- Inside Windows Command Prompt
-
-- Inside MySQL
-
-- Directly inside Obsidian
-
-Obsidian is only for saving these notes.
-
 If the exercise must be completed on `enos`, connect from your computer with:
 
 ```bash
@@ -31,8 +5,6 @@ If the exercise must be completed on `enos`, connect from your computer with:
 ssh YOUR_USERNAME@enos.cs.taltech.ee
 
 ```
-
-Replace `YOUR_USERNAME` with your actual username.
 
 ---
 
@@ -66,15 +38,11 @@ A standard manual page can contain sections such as:
 
 - `SEE ALSO`
 
-The exact sections depend on the documented command or feature. 【2-4266c7】
+The exact sections depend on the documented command or feature.
 
 ---
 
 ## 3.2 Open the manual for `man`
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -84,13 +52,7 @@ man man
 
 ### What it does
 
-- The first `man` is the command being executed.
-
-- The second `man` is the page you want to open.
-
 - Therefore, this opens the manual page explaining how the `man` command works.
-
-This is useful when you want to learn how to use manual pages themselves.
 
 Press:
 
@@ -106,7 +68,7 @@ to leave the manual and return to the shell.
 
 # 4. Manual-page sections 1–9
 
-Linux manual pages are divided into numbered sections. 【2-4266c7】
+Linux manual pages are divided into numbered sections. 
 
 | Section | Contains                                  |
 | ------: | ----------------------------------------- |
@@ -134,10 +96,6 @@ The name `passwd` has more than one meaning:
 
 ## 5.1 Open the default `passwd` page
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 man passwd
@@ -153,10 +111,6 @@ It will normally open the command documentation because commands are documented 
 ---
 
 ## 5.2 Open section 1 explicitly
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -178,10 +132,6 @@ This opens the documentation for the `passwd` executable command.
 
 ## 5.3 Open section 5 explicitly
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 man 5 passwd
@@ -201,10 +151,6 @@ This demonstrates why manual-page section numbers matter.
 ---
 
 ## 5.4 Search manual-page descriptions
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -245,10 +191,6 @@ Open a long page for practice:
 man bash
 
 ```
-
-### Where to use it
-
-Run this in a Linux terminal.
 
 ### What it does
 
@@ -335,10 +277,6 @@ to return to the terminal.
 
 ## 7.1 Open a file using `less`
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 less /etc/passwd
@@ -377,10 +315,6 @@ q
 
 ## 7.2 Open a file using `more`
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 more /etc/passwd
@@ -398,10 +332,6 @@ Press `q` to quit.
 ---
 
 ## 7.3 Send command output into a pager
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -423,13 +353,9 @@ This is useful when a command produces more output than will fit on the screen.
 
 # 8. `ls` with useful arguments
 
-`ls` lists files and directories. The GNU Coreutils manual categorizes `ls` as a directory-listing command. 【3-ae25d6】
+`ls` lists files and directories. The GNU Coreutils manual categorizes `ls` as a directory-listing command.
 
 ## 8.1 List visible files
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -444,10 +370,6 @@ Lists visible files and directories in the current directory.
 ---
 
 ## 8.2 Long listing
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -476,10 +398,6 @@ The `-l` option displays detailed information, including:
 ---
 
 ## 8.3 Include hidden files
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -511,10 +429,6 @@ The output also includes:
 
 ## 8.4 Detailed output including hidden files
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 ls -la
@@ -541,10 +455,6 @@ ls -l -a
 
 ## 8.5 Human-readable sizes
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 ls -lh
@@ -560,10 +470,6 @@ ls -lh
 ---
 
 ## 8.6 Sort by modification time
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -582,10 +488,6 @@ ls -lt
 ---
 
 ## 8.7 Reverse the order
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -607,10 +509,6 @@ Older entries usually appear first.
 
 ## 8.8 Mark different entry types
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 ls -F
@@ -631,55 +529,11 @@ Examples can include:
 
 ---
 
-## 8.9 Interactive manual-page task
-
-Open the manual:
-
-```bash
-
-man ls
-
-```
-
-Inside the page, search for an option:
-
-```text
-
-/human-readable
-
-```
-
-Then answer these questions using only the manual:
-
-1. Which option displays hidden files?
-
-2. Which option produces the long format?
-
-3. Which option uses human-readable sizes?
-
-4. Which option sorts by time?
-
-5. Which option reverses the sorting order?
-
-Exit with:
-
-```text
-
-q
-
-```
-
----
-
 # 9. `head`
 
-`head` displays the beginning of a file. 【3-ae25d6】
+`head` displays the beginning of a file.
 
 ## 9.1 Display the default beginning of a file
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -696,10 +550,6 @@ By default, GNU `head` displays the first 10 lines.
 ---
 
 ## 9.2 Display a chosen number of lines
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -729,13 +579,9 @@ The explicit `-n 5` form is clearer for learning.
 
 # 10. `tail`
 
-`tail` displays the end of a file. 【3-ae25d6】
+`tail` displays the end of a file.
 
 ## 10.1 Display the default end of a file
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -753,10 +599,6 @@ By default, GNU `tail` displays the last 10 lines.
 
 ## 10.2 Display a chosen number of lines
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 tail -n 5 /etc/passwd
@@ -770,10 +612,6 @@ Displays the last five lines of `/etc/passwd`.
 ---
 
 ## 10.3 Follow a changing file
-
-### Where to use it
-
-Run this in a Linux terminal when monitoring a log file you have permission to read:
 
 ```bash
 
@@ -803,13 +641,9 @@ Ctrl+C
 
 # 11. `grep` with useful arguments
 
-`grep` searches input for patterns and prints matching lines. 【4-cb8639】
+`grep` searches input for patterns and prints matching lines.
 
 ## 11.1 Basic search
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -827,10 +661,6 @@ The search is case-sensitive by default.
 
 ## 11.2 Ignore case
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 grep -i "root" /etc/passwd
@@ -839,15 +669,11 @@ grep -i "root" /etc/passwd
 
 ### What it does
 
-The `-i` option ignores differences between uppercase and lowercase letters. 【4-cb8639】
+The `-i` option ignores differences between uppercase and lowercase letters.
 
 ---
 
 ## 11.3 Display line numbers
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -863,10 +689,6 @@ The `-n` option displays each matching line's line number.
 
 ## 11.4 Invert the match
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 grep -v "root" /etc/passwd
@@ -881,10 +703,6 @@ The `-v` option prints lines that do **not** match the pattern. 【4-cb8639】
 
 ## 11.5 Match a complete word
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 grep -w "root" /etc/passwd
@@ -893,15 +711,11 @@ grep -w "root" /etc/passwd
 
 ### What it does
 
-The `-w` option requires the match to form a complete word. 【4-cb8639】
+The `-w` option requires the match to form a complete word.
 
 ---
 
 ## 11.6 Count matching lines
-
-### Where to use it
-
-Run this in a Linux terminal:
 
 ```bash
 
@@ -916,10 +730,6 @@ Prints the number of matching lines instead of displaying the lines themselves.
 ---
 
 ## 11.7 Search recursively
-
-### Where to use it
-
-Run this inside a directory containing files you want to search:
 
 ```bash
 
@@ -941,10 +751,6 @@ Be careful when using it in a very large directory because it can produce extens
 
 ## 11.8 Use extended regular expressions
 
-### Where to use it
-
-Run this in a Linux terminal:
-
 ```bash
 
 grep -E "bash|nologin" /etc/passwd
@@ -957,59 +763,15 @@ grep -E "bash|nologin" /etc/passwd
 
 - `|` inside the quoted pattern means “or.”
 
-- This finds lines containing either `bash` or `nologin`. 【4-cb8639】
+- This finds lines containing either `bash` or `nologin`.
 
 The pattern is quoted so that the shell does not interpret its special characters.
-
----
-
-## 11.9 Interactive manual-page task
-
-Open:
-
-```bash
-
-man grep
-
-```
-
-Use searches such as:
-
-```text
-
-/ignore-case
-
-/invert-match
-
-/line-number
-
-/recursive
-
-```
-
-Find which options:
-
-1. Ignore letter case.
-
-2. Print line numbers.
-
-3. Print nonmatching lines.
-
-4. Search recursively.
-
-5. Count matching lines.
-
-Exit with `q`.
 
 ---
 
 # 12. Create a safe practice file
 
 The following text-processing commands need a predictable file.
-
-## Where to use it
-
-Run the entire block in a Linux terminal:
 
 ```bash
 
@@ -3198,17 +2960,11 @@ grep -E "bash|nologin" /etc/passwd
 ```bash
 
 cat > people.txt <<'EOF'
-
 Alice:Security:90
-
 Bob:Linux:75
-
 Carol:Security:85
-
 Bob:Linux:75
-
 David:Networking:80
-
 EOF
 
 ```
