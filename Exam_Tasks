@@ -1,0 +1,1711 @@
+# Linux Administration - Possible Exam Variations (Weeks 3–14)
+
+> [!IMPORTANT]
+> These are possible exam-style tasks based on our homework.
+> Commands assume Rocky Linux 9.
+> Replace example usernames, paths, devices, services, and addresses with the values in the exam.
+
+Always inspect the current state before changing anything.
+
+---
+
+# Week 3 - Users and Groups
+
+## Variation 1: Find users with UID 0
+
+### Possible task
+
+Find all accounts with UID 0 and investigate whether an unexpected account has root privileges.
+
+### Solution
+
+List accounts with UID 0:
+
+```bash
+awk -F: '$3 == 0 {print $1, $3, $6, $7}' /etc/passwd
+```
+
+Explanation:
+- `-F:` separates fields using colons.
+- `$3` is the UID.
+- `$1` is the username.
+- `$6` is the home directory.
+- `$7` is the login shell.
+
+Investigate a suspicious account:
+
+```bash
+getent passwd suspicioususer
+id suspicioususer
+groups suspicioususer
+last suspicioususer
+```
+
+Check its home directory:
+
+```bash
+ls -la /home/suspicioususer
+```
+
+If the account is confirmed unauthorized and removal is required:
+
+```bash
+sudo userdel -r suspicioususer
+```
+
+Verify:
+
+```bash
+getent passwd suspicioususer
+getent group suspicioususer
+```
+
+If its private group remains and is unused:
+
+```bash
+sudo groupdel suspicioususer
+```
+
+Do not remove an account merely because it has UID 0 without confirming it is unauthorized.
+
+---
+
+## Variation 2: Create a user with specific requirements
+
+### Possible task
+
+Create a user named `examuser` with:
+- UID 2500
+- Home directory `/home/examuser`
+- Bash login shell
+- Membership in group `developers`
+
+### Solution
+
+Create the group if it does not exist:
+
+```bash
+getent group developers || sudo groupadd developers
+```
+
+Create the user:
+
+```bash
+sudo useradd -m -u 2500 -s /bin/bash -G developers examuser
+```
+
+Explanation:
+- `-m` creates a home directory.
+- `-u` specifies UID.
+- `-s` specifies login shell.
+- `-G` specifies supplementary groups.
+
+Verify:
+
+```bash
+id examuser
+getent passwd examuser
+groups examuser
+ls -ld /home/examuser
+```
+
+---
+
+# Week 4 - Find, Permissions and ACLs
+
+## Variation 1: Find files matching several conditions
+
+### Possible task
+
+Find all regular files under `/var` that:
+- Are larger than 5 MiB.
+- Are owned by root.
+- Have a `.log` extension.
+
+### Solution
+
+```bash
+sudo find /var -type f -user root -size +5M -name "*.log"
+```
+
+Explanation:
+- `-type f* matches regular files.
+* `-user root` matches files owned *y root.
+- `-size*+5M` matches files larger than 5 M*B.
+- `-name "*.log"` matches names*ending in `.log`.
+
+### Another pos*ible variation
+
+Find files that th*ir owner cannot read:
+
+```bash*sudo find /usr -path /usr/local -p*une -o -*ype f ! -perm -u=r -print
+```
+
+Exp*anation:
+-*`-prune` excludes `/usr/local`.
+- *!` negates the following condition*
+- `-perm -u=r` tests whether the *wner-read bit is set.
+
+---
+
+## Var*ation 2: Configure ownership, perm*ssions and ACLs
+
+### Possible task*
+Configure `/srv/project/report.tx*` so that:
+- Owner is `alice`.
+- G*oup is `developers`.
+- Owner has r*ad/write.
+- Group has read-only.
+-*Others have no access.
+- User `bob* additionally has read/write acces*.
+
+### Solution
+
+Change ownership:*
+```bash
+sudo chown alice:develope*s /srv/project/report.txt
+```
+
+Set*permissions:
+
+```bash
+sudo chmod 6*0 /srv/project/report.txt
+```
+
+Add*ACL:
+
+```bash
+sudo setfacl -m u:bo*:rw- /srv/project/report.txt
+```
+
+*erify:
+
+```bash
+ls -l /srv/project*report.txt
+getfacl /srv/project/re*ort.txt
+```
+
+Explanation:
+- `640` * owner read/write, group read, oth*rs none.
+- `setfacl -m` modifies*ACL entries.
+- `u:bob:rw-` grants *ob read/write.
+
+Check the ACL mask*because it can limit effective nam*d-user and group permissions.
+
+*--
+
+# Week 5 - Bash Scripting and*Scheduling
+
+## Variation 1: Minima* CSV parser
+
+### Possible task
+
+Wr*te a Bash script that reads a CSV *ile containing:
+
+*``csv
+name,age,role
+alice,25,admin*bob,30,user
+charlie,22,admin
+```
+
+*rint only the names of users whose*role is `admin`.
+
+### Solution
+
+Cr*ate:
+
+```bash*nano csv-parser.sh
+```
+
+Script:
+
+`*`bash
+#!/bin/bash
+
+if [ "$#" -ne 1*]; then
+    echo "Usage* $0 CSV_FILE" >&2
+    exit 1
+fi
+
+*ile="$1"
+
+if [ ! -f "$file" ] || * ! -r "$file" ]; then
+    echo "Ca*not read file: $*ile" >&2
+    exit 1
+fi
+
+while IFS=* read -r name age role; do
+    if * "$name" = "name" ]; then
+        *ontinue
+    fi
+
+    if * "$role" = "admin" ]; then
+       *echo "$name"
+   *fi
+done < "$file"
+```
+
+Make execut*ble:
+
+```bash
+chmod*+x csv-parser.sh
+```
+
+Run:
+
+```bas*
+./csv-parser.sh users.csv
+```
+
+Ex*ected output:
+
+```text
+alice
+*harlie
+```
+
+This handles simple CS* without quoted commas or embedded*newlines.
+
+---
+
+*# Variation 2: Run a script automa*ically
+
+### Possible task
+
+Configu*e Anacron to run `/usr/local/bin/c*eanup.sh` once per day.
+
+### Solut*on
+
+Edit:
+
+```bash
+sudo nano /etc/*nacrontab
+```
+
+Add:
+
+```text
+1 5 e*am-cleanup /usr/local/bin/cleanup.*h
+```
+
+Explanation:
+- `1` = run*every day.
+- `5` = delay five minu*es.
+- `exam-cleanup` = unique job *dentifier.
+- Final field = command*
+
+Make the script executable:
+
+```*ash
+sudo chmod +x /usr/local/bin/c*eanup.sh
+```
+
+Verify the entry:
+
+`*`bash
+cat /etc/anacront*b
+```
+
+Check the script syntax:
+
+`*`bash
+bash -n /usr/local/bin/clean*p.sh
+```
+
+Check Anacron logs:
+
+```*ash
+journalctl -u anacron
+```
+
+---*
+# Week 6 - Processes and /proc
+
+#* Variation 1: Find which process i* using a port
+
+### Possible task
+
+* process is listening on TCP port *000.
+
+Identify:
+- PID
+- Executable*- Working directory
+- Open file de*criptors
+
+### Solution
+
+Find proce*s:
+
+```bash
+sudo ss*-ltnp | grep ':9000'
+```
+
+Suppose *ID is 1234.
+
+Inspect:
+
+```bash
+ps *fp 1234
+*``
+
+Executable:
+
+```bash
+sudo read*ink -f /proc/1234/exe
+```
+
+Working*directory:
+
+```bash
+sudo readlink*-f /proc/1234/cwd
+```
+
+File descri*tors:
+
+```bash
+sudo ls -l /proc/12*4/fd
+```
+
+Command line:
+
+```bash
+s*do tr '\0' ' ' < /proc/*234/cmdline
+```
+
+---
+
+## Variation*2: Compare resource usage
+
+### Pos*ible task
+
+Determine whether a pro*ess's memory consumption changes o*er five seconds.
+
+### Solution
+
+Fi*d PID:
+
+```bash
+pid=$(systemctl sh*w -p MainPID --value process-lab.s*rvice)
+```
+
+First measurement:
+
+*``bash
+ps -p "$pid" -o pid,rss,%me*
+```
+
+Wait:
+
+```bash
+sleep 5
+```
+
+*econd measurement:
+
+```bash
+ps -p *$pid" -o pid,rss,%mem
+```
+
+Explana*ion:
+- `rss` = resident memory in *iB.
+- `%mem` = percentage of physi*al memory.
+- `sleep 5` waits five *econds.
+
+Compare the values.
+
+For */O:
+
+```bash
+sudo cat /proc/$pid/i*
+```
+
+Take another sample after a *elay and compare the counters.
+
+--*
+
+# Week 7 - NTP and Log Rotation
+*## Variation 1: Fix time synchroni*ation
+
+### Possible task
+
+The VM i* not synchronizing its clock.
+
+Con*igure chronyd to use:
+
+```text
+1.p*ol.ntp.org
+```
+
+### Solution
+
+Chec* status:
+
+```bash
+systemctl status*chronyd
+```
+
+Inspect configuration*
+
+```bash
+cat /etc/chrony.conf
+```*
+Edit:
+
+```bash
+sudo nano*/etc/chrony.conf
+```
+
+Configure th* required source:
+
+```text
+pool 1.*ool.ntp.org iburst
+```
+
+Remove or *omment out conflicting source entr*es if the task requires only this *ource.
+
+Enable and restart:
+
+```ba*h
+sudo systemctl enable --now chro*yd
+sudo systemctl restart chronyd
+*``
+
+Verify:
+
+```bash
+chronyc sourc*s -v
+chronyc tracking
+timedatectl
+*``
+
+Look for a selected source and*successful synchronization.
+
+---
+
+*# Variation 2: Configure log rotat*on
+
+### Possible task
+
+Configure `*var/log/myapp/app.log` to:
+- Rotat* weekly.
+- Keep four rotations.
+- *ompress old logs.
+- Ignore missing*logs.
+- Skip empty logs.
+
+### Solu*ion
+
+Create directory:
+
+```bash
+su*o mkdir -p /var/log/myapp
+```
+
+Cre*te configuration:
+
+```bash
+sudo na*o /etc/logrotate.d/myapp
+```
+
+Add:*
+```text
+/var/log/myapp/app.log {
+*weekly
+ rotate 4
+ compress
+ missin*ok
+ notifempty
+}
+```
+
+Verify synta* and planned behavior:
+
+```bash
+su*o logrotate -d /etc/logrotate.d/my*pp
+```
+
+Force a test rotation only*if safe:
+
+```bash
+sudo logrotate -* /etc/logrotate.d/myapp
+```
+
+Expla*ation:
+- `weekly` = rotate weekly.*- `rotate 4` = retain four rotatio*s.
+- `compress` = compress old log*.
+- `missingok` = ignore missing l*gs.
+- `notifempty` = skip empty lo*s.
+
+---
+
+# Week 8 - Networking
+
+##*Variation 1: Configure a static IP*address
+
+### Possible task
+
+Config*re an existing NetworkManager conn*ction with:
+- IP: `192.168.50.20/2*`
+- Gateway: `192.168.50.1`
+- DNS:*`1.1.1.1`
+
+### Solution
+
+List conn*ctions:
+
+```bash
+nmcli connection *how
+```
+
+Inspect active connection*:
+
+```bash
+nmcli connection show -*active
+```
+
+Assuming the connectio* is named `System eth0`:
+
+```bash
+*udo nmcli connection modify "Syste* eth0" \
+ipv4.method manual \
+ipv4*addresses 192.168.50.20/24 \
+ipv4.*ateway 192.168.50.1 \
+ipv4.dns 1.1*1.1
+```
+
+Apply:
+
+```bash
+sudo nmcl* connection up "System eth0"
+```
+
+*erify:
+
+```bash
+ip addr
+ip route
+n*cli device show
+```
+
+Warning: Chan*ing the IP configuration of a remo*e VM can disconnect SSH. Do this o*ly on the intended interface with * recovery method available.
+
+---
+
+*# Variation 2: Troubleshoot an unr*achable service
+
+### Possible task*
+A service should be reachable on *CP port 8080, but remote connectio*s fail.
+
+### Solution
+
+Check liste*er:
+
+```bash
+sudo ss -ltnp | grep *:8080'
+```
+
+If output shows:
+
+```t*xt
+127.0.0.1:8080
+```
+
+The applica*ion is bound only to localhost.
+
+F*nd the process:
+
+```bash
+sudo ss -*tnp
+```
+
+Inspect its PID:
+
+```bash*ps -fp PID
+```
+
+Inspect its comman*:
+
+```bash
+sudo tr '\0' ' ' < /pro*/PID/cmdline
+```
+
+Find its systemd*unit if applicable:
+
+```bash
+syste*ctl status SERVICE
+systemctl cat S*RVICE
+```
+
+Modify the application'* configuration so it listens on th* required network interface.
+
+For *xample, a test Python HTTP server *an be started with:
+
+```bash
+pytho*3 -m http.server 8080 --bind 0.0.0*0
+```
+
+This is an example listener* not a universal fix for an existi*g service.
+
+Check firewall zone:
+
+*``bash
+sudo firewall-cmd --get-act*ve-zones
+```
+
+Assuming the correct*zone is public, allow the port:
+
+`*`bash
+sudo firewall-cmd --permanen* --zone=public --add-port=8080/tcp*sudo firewall-cmd --reload
+```
+
+Ve*ify:
+
+```bash
+sudo ss -ltnp | grep*':8080'
+sudo firewall-cmd --zone=p*blic --query-port=8080/tcp
+```
+
+Fr*m another machine:
+
+```bash
+nc -vz*SERVER_IP 8080
+```
+
+---
+
+# Week 9 * Archives, Compression and Transfe*s
+
+## Variation 1: Create a compre*sed backup
+
+### Possible task
+
+Cre*te a gzip-compressed archive of `/*tc` and extract it into a temporar* directory.
+
+### Solution
+
+Create *rchive:
+
+```bash
+sudo tar -czf /tm*/etc-backup.tar.gz -C / etc
+```
+
+E*planation:
+- `-c` = create.
+- `-z`*= gzip.
+- `-f` = archive filename.*- `-C /` = change to root director* before archiving.
+
+List contents:*
+```bash
+tar -tzf /tmp/etc-backup.*ar.gz
+```
+
+Extract:
+
+```bash
+mkdir*-p /tmp/etc-restore
+sudo tar -xzf *tmp/etc-backup.tar.gz -C /tmp/etc-*estore
+```
+
+Verify:
+
+```bash
+ls /t*p/etc-restore/etc
+```
+
+---
+
+## Var*ation 2: Compare compression and t*ansfer performance
+
+### Possible t*sk
+
+Create an uncompressed and com*ressed archive of a directory and *ompare their sizes and copying tim*s.
+
+### Solution
+
+Create tar:
+
+```*ash
+tar -cf data.tar data/
+```
+
+Cr*ate compressed tar:
+
+```bash
+tar -*zf data.tar.gz data/
+```
+
+Compare *izes:
+
+```bash
+ls -lh data.tar dat*.tar.gz
+```
+
+Create test directori*s:
+
+```bash
+mkdir -p /tmp/test1 /t*p/test2
+```
+
+Measure copying:
+
+```*ash
+time cp data.tar /tmp/test1/
+`*`
+
+```bash
+time cp data.tar.gz /tm*/test2/
+```
+
+Measure rsync:
+
+```ba*h
+time rsync -av data.tar /tmp/tes*1/
+```
+
+```bash
+time rsync -av dat*.tar.gz /tmp/test2/
+```
+
+For fair *iming comparisons, remove the prev*ous destination copies before each*rsync test.
+
+To transfer to anothe* machine:
+
+```bash
+time rsync -av *ata.tar.gz USER@HOST:/tmp/
+```
+
+Do*not use rsync compression if the t*sk asks you to compare the archive* without transfer compression.
+
+--*
+
+# Week 10 - Firewalld
+
+## Variat*on 1: Allow one IP but reject a su*net
+
+### Possible task
+
+Allow TCP *ort 5000 from `192.168.10.50`, but*reject connections from other addr*sses in `192.168.10.0/24`.
+
+### So*ution
+
+Check zones:
+
+```bash
+sudo *irewall-cmd --get-active-zones
+```*
+Assuming the relevant zone is pub*ic:
+
+Allow specific IP:
+
+```bash
+s*do firewall-cmd --permanent --zone*public \
+--add-rich-rule='rule fam*ly="ipv4" priority="-20" source ad*ress="192.168.10.50" port port="50*0" protocol="tcp" accept'
+```
+
+Rej*ct subnet:
+
+```bash
+sudo firewall-*md --permanent --zone=public \
+--a*d-rich-rule='rule family="ipv4" pr*ority="-10" source address="192.16*.10.0/24" port port="5000" protoco*="tcp" reject'
+```
+
+Apply:
+
+```bas*
+sudo firewall-cmd --reload
+```
+
+V*rify:
+
+```bash
+sudo firewall-cmd -*zone=public --list-rich-rules
+```
+*Lower priority numbers run first.
+*---
+
+## Variation 2: Forward one p*rt to another
+
+### Possible task
+
+*orward incoming TCP connections on*port 8080 to a service listening l*cally on port 9000.
+
+### Solution
+*First verify the service:
+
+```bash*sudo ss -ltnp | grep ':9000'
+```
+
+*onfigure forwarding in the correct*zone:
+
+```bash
+sudo firewall-cmd -*permanent --zone=public \
+--add-fo*ward-port=port=8080:proto=tcp:topo*t=9000
+```
+
+Apply:
+
+```bash
+sudo f*rewall-cmd --reload
+```
+
+Verify:
+
+*``bash
+sudo firewall-cmd --zone=pu*lic --list-forward-ports
+```
+
+Test*from another machine:
+
+```bash
+nc *vz SERVER_IP 8080
+```
+
+The service*on port 9000 must actually accept *onnections.
+
+---
+
+# Week 11 - RPM,*DNF and Systemd
+
+## Variation 1: L*ck a package version
+
+### Possible*task
+
+Prevent the installed `vim-e*hanced` package from being upgrade*.
+
+### Solution
+
+Check installed v*rsion:
+
+```bash
+rpm -q vim-enhance*
+```
+
+Install the DNF versionlock *lugin if needed:
+
+```bash
+sudo dnf*install python3-dnf-plugin-version*ock
+```
+
+Lock installed version:
+
+*``bash
+sudo dnf versionlock add vi*-enhanced
+```
+
+Verify:
+
+```bash
+su*o dnf versionlock list
+```
+
+Remove*the lock if required:
+
+```bash
+sud* dnf versionlock delete vim-enhanc*d
+```
+
+Important: Version locking *an prevent security updates. Only *ock packages when the task require* it.
+
+---
+
+## Variation 2: Repair * broken repository
+
+### Possible t*sk
+
+DNF fails because a repository*has an incorrect `baseurl`.
+
+Find *nd repair the repository configura*ion.
+
+### Solution
+
+List repositor*es:
+
+```bash
+dnf repolist --all
+``*
+
+Inspect repository files:
+
+```ba*h
+ls -l /etc/yum.repos.d/
+```
+
+Sea*ch for baseurl entries:
+
+```bash
+g*ep -R -n 'baseurl=' /etc/yum.repos.d/
+```
+
+Inspect the relevant file:
+
+```bash
+sudo nano /etc/yum.repos.d/example.repo
+```
+
+Example repository structure:
+
+```ini
+[example]
+name=Example Repository
+baseurl=https://repo.example.org/packages/
+enabled=1
+gpgcheck=1
+```
+
+The URL is illustrative. Use the actual repository URL supplied in the exam or official documentation.
+
+After correcting the entry:
+
+```bash
+sudo dnf clean metadata
+sudo dnf makecache
+```
+
+Verify:
+
+```bash
+dnf repolist
+dnf --disablerepo='*' --enablerepo=example makecache
+```
+
+If the repository uses `metalink` or `mirrorlist`, investigate those settings instead of assuming `baseurl` is the problem.
+
+---
+
+# Week 12 - SELinux
+
+## Variation 1: Fix an incorrect file context
+
+### Possible task
+
+An Apache web server cannot read files under `/srv/website`.
+
+SELinux is enforcing.
+
+### Solution
+
+Check service:
+
+```bash
+systemctl status httpd
+```
+
+Check SELinux:
+
+```bash
+getenforce
+```
+
+Find denials:
+
+```bash
+sudo ausearch -m AVC,USER_AVC -ts recent
+```
+
+Inspect current labels:
+
+```bash
+ls -ldZ /srv/website
+ls -lZ /srv/website
+```
+
+Check expected context:
+
+```bash
+matchpathcon /srv/website
+```
+
+If the directory is intended to contain ordinary read-only Apache web content, configure an appropriate persistent mapping:
+
+```bash
+sudo semanage fcontext -a -t httpd_sys_content_t '/srv/website(/.*)?'
+```
+
+Apply:
+
+```bash
+sudo r*storecon -Rv /srv/website
+```
+
+Ver*fy:
+
+```bash
+ls -ldZ /srv/website
+*``
+
+Restart:
+
+```bash
+sudo systemc*l restart httpd
+```
+
+Check:
+
+```ba*h
+systemctl status httpd
+```
+
+Test*the actual web content.
+
+---
+
+## V*riation 2: Correct labels but acce*s is still denied
+
+### Possible ta*k
+
+A custom application has correc*ly labeled files, but SELinux stil* prevents it from writing its log.*
+The instructor provides an existi*g base policy with the required ty*es.
+
+### Solution
+
+Check service:
+*```bash
+systemctl status myapp.ser*ice
+systemctl cat myapp.service
+``*
+
+Check logs:
+
+```bash
+sudo journa*ctl -u myapp.service -n 50
+```
+
+Fi*d denials:
+
+```bash
+sudo ausearch *m AVC,USER_AVC -ts recent
+```
+
+Ins*ect relevant files:
+
+```bash
+ls -l* /var/log/myapp/
+```
+
+Check expect*d labels:
+
+```bash
+matchpathcon /v*r/log/myapp/app.log
+```
+
+Inspect s*pplied policy:
+
+```bash
+ls -l /pat*/to/supplied-policy/
+```
+
+Find typ*s:
+
+```bash
+grep -R -n 'type ' /pa*h/to/supplied-policy/
+```
+
+Find ex*sting allow rules:
+
+```bash
+grep -* -n 'allow ' /path/to/supplied-pol*cy/
+```
+
+If the problem is a missi*g policy permission, write a separ*te policy module referencing the e*isting types.
+
+For example, suppos* the supplied policy defines:
+
+```*ext
+myapp_t
+myapp_log_t
+```
+
+And t*e AVC denial confirms that `myapp_*` needs to append to files labeled*`myapp_log_t`.
+
+An illustrative mi*imal policy could be:
+
+```text
+mod*le myapp_local 1.0;
+
+require {
+ ty*e myapp_t;
+ type myapp_log_t;
+ cla*s file { open append getattr };
+}
+*allow myapp_t myapp_log_t:file { o*en append getattr };
+```
+
+This is *n example of policy syntax, not a *uaranteed complete fix. Real denia*s may also require directory searc*, file creation, or other permissi*ns.
+
+Save it as:
+
+```text
+myapp_lo*al.te
+```
+
+Compile:
+
+```bash
+check*odule -M -m -o myapp_local.mod mya*p_local.te
+```
+
+Package:
+
+```bash
+*emodule_package -o myapp_local.pp *m myapp_local.mod
+```
+
+Install:
+
+`*`bash
+sudo semodule -i myapp_local*pp
+```
+
+Verify:
+
+```bash
+sudo semo*ule -l | grep myapp_local
+```
+
+Res*art the application:
+
+```bash
+sudo*systemctl restart myapp.service
+``*
+
+Check:
+
+```bash
+systemctl status*myapp.service
+getenforce
+```
+
+Test*the application's actual functiona*ity.
+
+Only grant permissions suppo*ted by the observed denials and ap*lication requirements.
+
+---
+
+# Wee* 13 - Storage, LVM and Swap
+
+## Va*iation 1: Extend an existing logic*l volume
+
+### Possible task
+
+An LV* logical volume is running out of *pace.
+
+Extend it by 2 GiB and grow*its ext4 filesystem.
+
+### Solution*
+Inspect:
+
+```bash
+lsblk -f
+sudo p*s
+sudo vgs
+sudo lvs
+df -h
+```
+
+Che*k available space in the volume gr*up.
+
+Assume the logical volume is:*
+```text
+/dev/vgdata/lvdata
+```
+
+E*tend:
+
+```bash
+sudo lvextend -L +2* /dev/vgdata/lvdata
+```
+
+Grow ext4*filesystem:
+
+```bash
+sudo resize2f* /dev/vgdata/lvdata
+```
+
+Verify:
+
+```bash
+sudo lvs
+df -h
+```
+
+This assumes the volume group has at least 2 GiB of free space and the filesy*tem is ext4.
+
+For XFS, the filesystem growth command is different.
+
+---
+
+## Variation 2: Repair a persistent mount
+
+### Possible task
+
+A filesystem does not mount after reboot because `/etc/fstab` contains an incorrect UUID.
+
+### Solution
+
+Inspect disks:
+
+```bash
+lsblk -f
+```
+
+F*nd UUID:
+
+```bash
+sudo blkid
+```
+
+*nspect fstab:
+
+```bash
+cat /etc/fstab
+```
+
+Edit:
+
+```bash
+sudo nano /etc/fstab
+```
+
+Example:
+
+```text
+UUID=ACTUAL_UUID /mnt/data ext4 defautts 0 2
+```
+
+Create mount point if necessary:
+
+```bash
+sudo mkdir -p /mnt/data
+```
+
+Verify configuration:
+
+```bash
+sudo findmnt --verify
+```
+
+Reload systemd:
+
+```bash
+sudo systemctl daemon-reload
+```
+
+Mount:
+
+```bash
+sudo mount -a
+```
+
+Verify:
+
+```bash
+findmnt /mnt/data
+df -h /mnt/data
+```
+
+---
+
+# Week 14 - Boot and Initramfs
+
+## Variation 1: Add a kernel argument
+
+### Possible task
+
+Configure the system to boot with:
+
+```text
+systemd.show_status=yes
+```
+
+The change must survive reboot:
+
+### Solution
+
+Inspect boot entries:
+
+```bash
+sudo grubby --info=ALL
+```
+
+Add argument:
+
+```bash
+sudo grubby --update-kernel=ALL --args="systemd.show_status=yes"
+```
+
+Verify configured entries:
+
+```bash
+sudo grubby --info=ALL
+```
+
+Reboot if permitted:
+
+```bash
+sudo reboot
+```
+
+After reboot:
+
+```bash
+cat /proc/cmdline
+```
+
+Verify that the argument is present.
+
+To remove it later:
+
+```bash
+sudo grubby --update-kernel=ALL --remove-args="systemd.show_status=yes"
+```
+
+---
+
+## Variation 2:Inspect initramfs
+
+### Possible task
+
+Find the initramfs for the runn*ng kernel, inspect its contents, and unpack it into a directory.
+
+### Solution
+
+Find running kernel:
+
+```bash
+uname -r
+```
+
+Find initramfs: 
+```bash
+ls -l /boot/initramfs-$(uname -r).img
+```
+
+List contents:
+
+```bash
+lsinitrd /boot/initramfs-$(u*ame -r).img
+```
+
+Create extraction*directory:
+
+```bash
+mkdir -p ~/initramfs-extracted
+```
+
+Change direct*ry:
+
+```bash
+cd ~/initramfs-extracted
+```
+
+Extract:
+
+```bash
+lsinitrd --unpack /boot/initramfs-$(uname -*).img
+```
+
+Inspect:
+
+```bash
+find . -maxdepth 2
+```
+
+Explanation:
+- `*name -r` identifies the running ke*nel.
+- `lsinitrd` inspects initram*s.
+- `--unpack` extracts its conte*ts.
+- `find` lists extracted files*
+
+---
+
+# Extra Possible Exam Tasks*
+These are additional variations worth knowing because they combine t*pics from different weeks.
+
+## Extra 1: Find files with incorrect per*issions and fix them
+
+Find world-writable regular files:
+
+```bash
+sudo find /srv/project -type f -perm -0002
+```
+
+Remove write permission f*om others:
+
+```bash
+sudo find /srv/project -type f -perm -0002 -exec *hmod o-w {} +
+```
+
+Verify:
+
+```bash
+sudo find /srv/project -type f -perm -0002
+```
+
+Only apply this to f*les the task authorizes you to mod*fy.
+
+---
+
+## Extra 2: Find why a s*stemd service fails
+
+```bash
+systemctl status SERVICE
+```
+
+```bash
+journalctl -u SERVICE -n 50
+```
+
+```bash
+systemctl cat SERVICE
+```
+
+If you edited the unit file:
+
+```bash
+sudo systemctl daemon-reload
+```
+
+Validate the unit:
+
+```bash
+sudo syst*md-analyze verify /etc/systemd/sys*em/SERVICE
+```
+
+Restart:
+
+```bash
+sudo systemctl restart SERVICE
+```
+*Verify:
+
+```bash
+systemctl status *ERVICE
+```
+
+---
+
+## Extra 3: Find *hich RPM package owns a file
+
+### *ask
+
+Determine which package insta*led `/usr/bin/ssh`.
+
+```bash
+rpm -*f /usr/bin/ssh
+```
+
+Verify install*d package files:
+
+```bash
+rpm -V o*enssh-clients
+```
+
+Inspect package*information:
+
+```bash
+rpm -qi open*sh-clients
+```
+
+List package files*
+
+```bash
+rpm -ql openssh-clients
+*``
+
+---
+
+## Extra 4: Investigate a*damaged package
+
+Find package owni*g the file:
+
+```bash
+rpm -qf /usr/*in/figlet
+```
+
+Verify package inte*rity:
+
+```bash
+rpm -V figlet
+```
+
+If package files are damaged and reinstalling is appropriate:
+
+```bash
+sudo dnf reinstall figlet
+```
+
+Verify again:
+
+```bash
+rpm -V figlet
+```
+
+---
+
+## Extra 5: Find files modified recently
+
+Find regular files modified in the last 24 hours:
+
+```bash
+find /var/log -type f -mtime -1
+```
+
+Find files modified in the last 30 minutes:
+
+```bash
+find /var/log -type f -mmin -30
+```
+
+Find files larger than 100 MiB:
+
+```bash
+find /var -type f -size +100M
+```
+
+---
+
+# Exam Troubleshooting Cheat Sheet
+
+## Users
+
+```bash
+getent passwd USER
+getent group GROUP
+id USER
+last USER
+```
+
+## Files and permissions
+
+```bash
+find PATH OPTIONS
+ls -l FILE
+stat FILE
+getfacl FILE
+namei -l PATH
+```
+
+## Bash
+
+```bash
+bash -n SCRIPT
+bash -x SCRIPT
+chmod +x SCRIPT
+```
+
+## Processes
+
+```bash
+ps aux
+top
+ss -ltnp
+ls -l /proc/PID/fd
+cat /proc/PID/io
+```
+
+## Services
+
+```bash
+systemctl status SERVICE
+systemctl cat SERVICE
+journalctl -u SERVICE
+systemctl daemon-reload
+```
+
+## Networking
+
+```bash
+ip addr
+ip route
+nmcli connection show
+ss -ltnp
+```
+
+## Firewall
+
+```bash
+firewall-cmd --get-active-zones
+firewall-cmd --list-all
+firewall-cmd --list-rich-rules
+firewall-cmd --list-forward-ports
+```
+
+## Packages
+
+```bash
+dnf repolist --all
+dnf history
+rpm -q PACKAGE
+rpm -V PACKAGE
+rpm -qf FILE
+```
+
+## SELinux
+
+```bash
+getenforce
+ls -lZ FILE
+matchpathcon FILE
+ausearch -m AVC,USER_AVC -ts recent
+semanage fcontext -l
+semanage port -l
+semodule -l
+```
+
+## Storage
+
+```bash
+lsblk -f
+blkid
+pvs
+vgs
+lvs
+findmnt
+findmnt --verify
+swapon --show
+```
+
+## Boot
+
+```bash
+uname -r
+cat /proc/cmdline
+grubby --info=ALL
+lsinitrd
+```
+
+---
+
+# Most Important Exam Strategy
+
+For any unfamiliar task:
+
+1. Identify the topic.
+2. Find the relevant command or configuration file.
+3. Inspect the current state.
+4. Read the manual or documentation.
+5. Make the required change.
+6. Verify the result.
+7. Check whether persistence is required.
+
+Useful documentation commands:
+
+```bash
+man COMMAND
+```
+
+```bash
+COMMAND --help
+```
+
+```bash
+apropos KEYWORD
+```
+
+Search within a manual by typing:
+
+```text
+/KEYWORD
+```
+
+Press `n` for the next result.
