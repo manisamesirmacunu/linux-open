@@ -1,0 +1,438 @@
+# Bash - Minimal CSV Parser
+
+## 1. What is a CSV parser?
+
+CSV stands for Comma-Separated Values.
+
+A CSV file stores information separated by commas.
+
+Example `users.csv`:
+
+```csv
+name,age,role
+alice,25,admin
+bob,30,user
+charlie,22,admin
+```
+
+A CSV parser reads the file and separates each line into individual values.
+
+For example:
+
+```text
+Name: alice
+Age: 25
+Role: admin
+```
+
+---
+
+## 2. Example Exam Task
+
+Write a Bash script that:
+
+1. Accepts a CSV filename as an argument.
+2. Checks that the argument was provided.
+3. Checks that the file exists and is readable.
+4. Reads the CSV file line by line.
+5. Separates each line into name, age, and role.
+6. Skips the header.
+7. Prints the information.
+8. Prints only users whose role is `admin`.
+
+Assume the CSV contains simple comma-separated fields without quoted commas or embedded newlines.
+
+---
+
+## 3. Complete Bash Script
+
+Create a script:
+
+```bash
+nano csv-parser.sh
+```
+
+Paste:
+
+```bash
+#!/bin/bash
+
+# Check number of arguments
+if [ "$#" -ne 1 ]; then
+    echo "Usage: $0 CSV_FILE" >&2
+    exit 1
+fi
+
+# Store filename
+csv_file="$1"
+
+# Check file exists and is readable
+if [ ! -f "$csv_file" ] || [ ! -r "$csv_file" ]; then
+    echo "Error: File does not exist or cannot be read" >&2
+    exit 1
+fi
+
+# Read CSV file
+while IFS=, read -r name age role; do
+
+    # Skip header
+    if [ "$name" = "name" ] && [ "$age" = "age" ]; then
+        continue
+    fi
+
+    # Skip empty lines
+    if [ -z "$name" ]; then
+        continue
+    fi
+
+    # Print only admins
+    if [ "$role" = "admin" ]; then
+        echo "Name: $name"
+        echo "Age: $age"
+        echo "Role: $role"
+        echo "----------------"
+    fi
+
+done < "$csv_file"
+```
+
+---
+
+## 4. Make the Script Executable
+
+```bash
+chmod +x csv-parser.sh
+```
+
+Run:
+
+```bash
+./csv-parser.sh users.csv
+```
+
+### Expected Output
+
+```text
+Name: alice
+Age: 25
+Role: admin
+----------------
+Name: charlie
+Age: 22
+Role: admin
+----------------
+```
+
+---
+
+# 5. Explanation of Every Important Part
+
+## Shebang
+
+```bash
+#!/bin/bash
+```
+
+Tells the operating system to execute the script using Bash.
+
+## Check Arguments
+
+```bash
+if [ "$#" -ne 1 ]; then
+```
+
+- `$#` = Number of arguments.
+- `-ne` = Not equal.
+- `1` = Expected number of arguments.
+- `then` = Execute the following commands if the condition is true.
+
+```bash
+echo "Usage: $0 CSV_FILE" >&2
+```
+
+- `echo` prints a message.
+- `$0` is the script name.
+- `>&2` sends the message to stderr.
+
+```bash
+exit 1
+```
+
+Stops the script with a nonzero exit status, indicating an error.
+
+## Store the Filename
+
+```bash
+csv_file="$1"
+```
+
+- `$1` = First argument.
+- `csv_file` = Variable storing the filename.
+
+## Check the File
+
+```bash
+if [ ! -f "$csv_file" ] || [ ! -r "$csv_file" ]; then
+```
+
+- `-f` checks whether the path is a regular file.
+- `-r` checks whether the file is readable.
+- `!` means NOT.
+- `||` means OR.
+
+The script exits if the file is missing or unreadable.
+
+## Read the CSV
+
+```bash
+while IFS=, read -r name age role; do
+```
+
+This is the most important line.
+
+### while
+
+Repeats the commands for each line of the file.
+
+### IFS=,
+
+IFS stands for Internal Field Separator.
+
+It tells Bash to split the input using commas.
+
+For example:
+
+```text
+alice,25,admin
+```
+
+Becomes:
+
+```bash
+name="alice"
+age="25"
+role="admin"
+```
+
+### read -r
+
+Reads a line of input.
+
+`-r` prevents backslashes from being treated as escape characters.
+
+### name age role
+
+These are the variables that receive the CSV fields.
+
+## Skip Header
+
+```bash
+if [ "$name" = "name" ] && [ "$age" = "age" ]; then
+    continue
+fi
+```
+
+- `=` compares strings.
+- `&&` means AND.
+- `continue` skips the remaining commands in the current loop iteration.
+
+## Skip Empty Lines
+
+```bash
+if [ -z "$name" ]; then
+    continue
+fi
+```
+
+- `-z` checks whether a string is empty.
+
+## Filter Admins
+
+```bash
+if [ "$role" = "admin" ]; then
+```
+
+Checks whether the user's role is `admin`.
+
+If true, the script prints the information.
+
+## Read From File
+
+```bash
+done < "$csv_file"
+```
+
+- `done` ends the while loop.
+- `<` redirects the CSV file into the loop.
+- `"$csv_file"` contains the input filename.
+
+---
+
+# 6. Shorter Version for the Exam
+
+If the task only asks you to read a CSV file and print its values, you can use:
+
+```bash
+#!/bin/bash
+
+if [ "$#" -ne 1 ]; then
+    echo "Usage: $0 FILE" >&2
+    exit 1
+fi
+
+if [ ! -r "$1" ]; then
+    echo "Cannot read file: $1" >&2
+    exit 1
+fi
+
+while IFS=, read -r name age role; do
+    echo "Name: $name | Age: $age | Role: $role"
+done < "$1"
+```
+
+This shorter version also prints the header.
+
+---
+
+# 7. Possible Exam Variations
+
+## Variation 1: Print Every User
+
+Remove the admin condition:
+
+```bash
+while IFS=, read -r name age role; do
+    echo "$name $age $role"
+done < "$csv_file"
+```
+
+## Variation 2: Print Only Admins
+
+```bash
+while IFS=, read -r name age role; do
+    if [ "$role" = "admin" ]; then
+        echo "$name"
+    fi
+done < "$csv_file"
+```
+
+## Variation 3: Count Admins
+
+```bash
+count=0
+
+while IFS=, read -r name age role; do
+    if [ "$role" = "admin" ]; then
+        ((count+=1))
+    fi
+done < "$csv_file"
+
+echo "Total admins: $count"
+```
+
+## Variation 4: Find Users Older Than 25
+
+```bash
+while IFS=, read -r name age role; do
+    if [[ "$age" =~ ^[0-9]+$ ]] && (( 10#$age > 25 )); then
+        echo "$name"
+    fi
+done < "$csv_file"
+```
+
+The regular expression checks that age contains only digits.
+
+`10#` tells Bash to interpret the value as decimal, including values with leading zeros.
+
+## Variation 5: Save Results to a File
+
+```bash
+./csv-parser.sh users.csv > results.txt
+```
+
+- `>` redirects standard output to a file.
+- Existing contents of `results.txt` are overwritten.
+
+Append instead:
+
+```bash
+./csv-parser.sh users.csv >> results.txt
+```
+
+- `>>` appends output to the file.
+
+---
+
+# 8. Important Bash Commands for CSV Tasks
+
+| Command | Purpose |
+|---|---|
+| `read` | Read input |
+| `IFS=,` | Split input at commas |
+| `while` | Process multiple lines |
+| `if` | Check conditions |
+| `continue` | Skip current iteration |
+| `break` | Stop a loop |
+| `echo` | Print information |
+| `printf` | Print formatted information |
+| `-f` | Check regular file |
+| `-r` | Check readable file |
+| `-z` | Check empty string |
+| `-ne` | Numbers not equal |
+| `-gt` | Number greater than |
+| `-eq` | Numbers equal |
+| `$#` | Number of arguments |
+| `$1` | First argument |
+| `$0` | Script name |
+| `exit 1` | Exit with error |
+| `>&2` | Print to stderr |
+| `<` | Read input from file |
+| `>` | Redirect output |
+| `>>` | Append output |
+
+---
+
+# 9. Limitations of This Minimal Parser
+
+This script works for simple CSV files.
+
+It does NOT correctly handle every valid CSV format.
+
+For example:
+
+```csv
+"Smith, John",25,admin
+```
+
+The comma inside the quoted name should not separate fields.
+
+A basic `IFS=, read` parser does not understand quoted CSV fields.
+
+Full CSV can also contain escaped quotation marks and embedded line breaks.
+
+If the exam requires those features, you need a more advanced parser.
+
+---
+
+# 10. What to Remember for the Exam
+
+The most important pattern is:
+
+```bash
+while IFS=, read -r column1 column2 column3; do
+
+    # Process each row
+
+done < "$filename"
+```
+
+Remember:
+
+1. `while` loops through lines.
+2. `IFS=,` separates fields using commas.
+3. `read -r` reads each line.
+4. Variables store individual fields.
+5. `done < "$filename"` reads from the specified file.
+
+> [!TIP]
+> If the exam asks for a simple CSV parser, start with this pattern and then add the required conditions, filtering, counting, or output formatting.
