@@ -40,61 +40,13 @@ The practice also teaches you how to:
 
 ## Important requirements
 
-- Work on the course VM.
-
 - Do not guess the transaction ID for the `sl` installation.
 
-- Do not undo unrelated transactions.
-
-- Leave the repaired and installed packages on the VM for grading.
-
 - Do not remove `qrencode` after installing it.
-
-- Do not remove the repaired `figlet` package.
-
-- Complete at least two exercises.
-
-- Completing all three is acceptable.
 
 - Do not use `dnf history rollback` when the task asks you to undo one transaction.
 
 - Use `dnf history undo TRANSACTION_ID` for the specific instructor transaction.
-
----
-
-# Part 1: Connect to the course VM
-
-## Step 1: Connect from your own computer
-
-Run this on your own computer:
-
-```bash
-
-ssh YOUR_USERNAME@YOUR_VM_ADDRESS
-
-```
-
-Replace:
-
-```text
-
-YOUR_USERNAME
-
-```
-
-with your course VM username.
-
-Replace:
-
-```text
-
-YOUR_VM_ADDRESS
-
-```
-
-with the address of the course VM.
-
-All remaining commands are run inside the course VM unless a step explicitly says otherwise.
 
 ---
 
@@ -165,28 +117,6 @@ Run:
 ls -l /etc/yum.repos.d/
 
 ```
-
-## What the command is for
-
-This displays repository configuration files installed on the VM.
-
-## Command breakdown
-
-```text
-
-ls
-
-```
-
-Lists files and directories.
-
-```text
-
--l
-
-```
-
-Uses a detailed listing that includes permissions, ownership, size, and timestamps.
 
 ```text
 
