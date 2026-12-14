@@ -460,5 +460,80 @@ Useful commands:
 - `findmnt --verify`
 - `dnf repolist --all`
 
+# Linux Administration - Homework Contents (Weeks 1–14)
+
 > [!TIP]
-> When you encounter an unfamiliar task, search this page for the relevant tool or concept, then open that week's detailed homework notes.
+> Use Ctrl+F to search for a topic during the exam, then open that week's detailed homework notes.
+
+## Week 1 - Linux Basics
+**Homework:** Exact assignment not provided.
+**Topics:** Basic Linux commands, navigating directories, creating and managing files.
+
+## Week 2 - SSH and Linux Basics
+**Homework:** Exact assignment not provided.
+**Topics:** SSH connections, SSH keys, gateway access, and basic Linux configuration.
+
+## Week 3 - Suspicious User Investigation
+**Homework:** Find a suspicious user account by examining users, groups, login information, home directories, and login shells. Record the account's name, UID, home directory, and evidence explaining why it is suspicious. Remove the account, its home directory, and private group without affecting unrelated accounts. Document the commands and verify removal.
+**Topics:** `/etc/passwd`, `/etc/group`, `getent`, `id`, `last`, `userdel`, `groupdel`, user accounts, UIDs, login shells, and home directories.
+
+## Week 4 - Find, Ownership, Permissions and ACLs
+**Homework:** Find five suspicious files matching specific conditions using `find`. Save their paths and the commands used. Change the ownership and permissions of three files according to requirements. Configure named-user ACL permissions on three additional files. Save the ownership and ACL commands in executable Bash scripts.
+**Topics:** `find`, file types, file sizes, ownership, `chown`, `chmod`, numeric permissions, `setfacl`, `getfacl`, ACL masks, and Bash scripts.
+
+## Week 5 - Bash Scripting and Anacron
+**Homework:** Complete two easy and one medium HackerRank Bash array exercises. Write a Bash script that reads filenames and octal permissions from a file and applies them to files in a specified directory. Handle missing arguments and files correctly. Configure Anacron to run the script daily.
+**Topics:** Bash arrays, scripting, arguments, loops, `read`, conditions, exit codes, `chmod`, error handling, `/etc/anacrontab`, and scheduled jobs.
+
+## Week 6 - Process Investigation
+**Homework:** Investigate `process-lab.service` without stopping it. Find its PID, process state, two file descriptors, resource usage across two samples, I/O statistics, current working directory, and executable path. Record commands and relevant outputs.
+**Topics:** `systemctl`, `ps`, `/proc/PID/`, process states, file descriptors, CPU, memory, I/O statistics, `readlink`, and process monitoring.
+
+## Week 7 - NTP and Log Rotation
+**Homework:** Repair the VM's NTP configuration using `0.pool.ntp.org`. Ensure chronyd is running, enabled, and synchronized. Configure firewalld log rotation to run daily, retain seven compressed rotations, handle missing or empty logs, and email rotated logs.
+**Topics:** `chronyd`, `chronyc`, NTP, systemd, `/etc/chrony.conf`, `logrotate`, `/etc/logrotate.d/`, compression, and log management.
+
+## Week 8 - Networking
+**Homework:** No separate VM homework.
+**Topics:** IP addresses, routing, NetworkManager, `nmcli`, `ip`, DNS, `ss`, TCP connections, sockets, and netcat.
+
+## Week 9 - Archiving, Compression and File Transfers
+**Homework:** Extract `kaev.zip` and create a complete uncompressed `kaev.tar` and compressed `kaev.tar.gz`. Benchmark six transfers using `time`: copying all three archives with `cp` and transferring all three with `rsync`. Record the timings and compare file transfer methods.
+**Topics:** `unzip`, `tar`, `gzip`, `cp`, `rsync`, `time`, compression, archives, file transfers, and filesystem boundaries.
+
+## Week 10 - Firewalld and Panic Mode
+**Homework:** Configure firewalld to silently DROP connections from the gateway to port 4242 and REJECT connections from the remaining subnet. Use rich-rule priorities. Run a persistent listener on port 8080 and forward port 80 to it. Write a Bash script that monitors SSH login failures and temporarily activates firewalld panic mode before disabling it.
+**Topics:** `firewall-cmd`, rich rules, priorities, DROP, REJECT, port forwarding, TCP listeners, `journalctl`, Bash scripting, and panic mode.
+
+## Week 11 - RPM Packaging and Systemd Timers
+**Homework:** Build a Rocky Linux 9-compatible noarch RPM containing the Week 5 permissions script, a configuration file, a systemd service, and a timer. The service must apply configured file permissions, and the timer must run it every minute. Include dependencies, correct file permissions, and RPM configuration metadata.
+**Topics:** RPM packaging, `.spec` files, `rpmbuild`, `%files`, `%config(noreplace)`, dependencies, systemd services, timers, `AccuracySec`, and RPM scriptlets.
+
+## Week 12 - SELinux Policy Modules
+**Homework:** Fix `ics0021-selinux-app.service` while keeping SELinux enforcing. The application must read its configuration, write request logs, update its state file, and communicate over TCP port 8123. Create a separate SELinux policy module that references existing types and grants the required permissions. Changes must survive `restorecon` and service restarts.
+**Topics:** SELinux, AVC denials, `ausearch`, `semodule`, `audit2allow`, policy modules, `.te` files, file contexts, process domains, port types, `restorecon`, and SELinux enforcing mode.
+
+## Week 13 - Storage, LVM and Swap
+**Homework:** Partition `/dev/vdb`, create an LVM logical volume using the partition, format it with ext4, and mount it persistently at `/mnt/ics0021-data`. Create a separate 1 GiB swap partition and configure it to activate persistently. Verify the storage configuration.
+**Topics:** `parted`, `lsblk`, `pvcreate`, `vgcreate`, `lvcreate`, `mkfs.ext4`, `mount`, `blkid`, `/etc/fstab`, `mkswap`, `swapon`, UUIDs, and LVM.
+
+## Week 14 - Boot Process and Initramfs
+**Homework:** Disable IPv6 using a persistent kernel boot argument and verify the change after reboot. Unpack the running kernel's initramfs into `14/initramfs-unpacked/` and inspect its contents.
+**Topics:** GRUB, `grubby`, kernel arguments, `/proc/cmdline`, `uname`, `lsinitrd`, initramfs, boot configuration, and reboot verification.
+
+---
+
+# Quick Search Index
+
+- **Users / groups / suspicious accounts** → Week 3
+- **find / ownership / chmod / ACLs** → Week 4
+- **Bash scripts / arrays / anacron** → Week 5
+- **Processes / PID / CPU / memory / I/O** → Week 6
+- **NTP / chronyd / logrotate** → Week 7
+- **IP / routing / DNS / NetworkManager** → Week 8
+- **tar / gzip / zip / rsync / cp / time** → Week 9
+- **Firewall / DROP / REJECT / ports / panic mode** → Week 10
+- **RPM / spec files / systemd timers / packaging** → Week 11
+- **SELinux / policy modules / AVC / contexts** → Week 12
+- **Partitions / LVM / swap / fstab / mounting** → Week 13
+- **GRUB / kernel arguments / initramfs / boot** → Week 14
