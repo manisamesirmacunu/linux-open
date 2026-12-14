@@ -1,0 +1,275 @@
+Let's use an example similar to your Week 12 homework, but with a different application.
+
+The important thing is that you don't know the file path or SELinux type beforehand. You discover them.
+
+Example: A service cannot read its configuration file
+Exam task
+
+A service called myapp.service fails to start because SELinux blocks access to a configuration file.
+
+Identify the problem and fix it while keeping SELinux enforcing.
+
+Step 1. Investigate the service
+
+Run on your Linux VM:
+
+systemctl status myapp.service
+
+
+Suppose you see:
+
+myapp.service: Failed with result 'exit-code'
+
+
+This tells you the service failed, but not necessarily why.
+
+Next:
+
+systemctl cat myapp.service
+
+
+Example output:
+
+[Service]
+ExecStart=/usr/local/bin/myapp --config /etc/myapp/config.txt
+
+
+What did we discover?
+
+Executable: /usr/local/bin/myapp
+Configuration file: /etc/myapp/config.txt
+
+Now you know which file to investigate.
+
+Step 2. Check SELinux denials
+sudo ausearch -m AVC,USER_AVC -ts recent
+
+
+Suppose the relevant denial says:
+
+avc: denied { read } for
+comm="myapp"
+name="config.txt"
+scontext=system_u:system_r:myapp_t:s0
+tcontext=system_u:object_r:default_t:s0
+tclass=file
+
+
+This is an illustrative output, not an actual result from your VM.
+
+Let's understand it:
+
+Field	Meaning
+denied { read }	Application was denied permission to read
+comm="myapp"	Process involved
+name="config.txt"	File involved
+myapp_t	SELinux type of the process
+default_t	SELinux type of the target file
+tclass=file	Target is a file
+
+Now we know:
+
+The application running as myapp_t was denied read access to a file labeled default_t.
+
+Red Hat recommends examining AVC denials to identify the process, target, and denied operation.
+
+Step 3. Check the file's actual SELinux type
+
+We discovered the file path in Step 1.
+
+Run:
+
+ls -lZ /etc/myapp/config.txt
+
+
+Example:
+
+-rw-r--r--. root root system_u:object_r:default_t:s0 config.txt
+
+
+The file's SELinux type is:
+
+default_t
+
+
+But is that correct?
+
+We don't know yet.
+
+Step 4. Discover the expected SELinux type
+
+Run:
+
+matchpathcon /etc/myapp/config.txt
+
+
+Suppose the output is:
+
+/etc/myapp/config.txt system_u:object_r:myapp_etc_t:s0
+
+
+Now we have:
+
+	Type
+Actual type	default_t
+Expected type	myapp_etc_t
+
+We found the problem!
+
+The file has a different SELinux label from the one specified by the file-context policy.
+
+In this example, we assume the existing policy allows myapp_t to read files labeled myapp_etc_t.
+
+Step 5. Fix the file's SELinux label
+
+Run:
+
+sudo restorecon -v /etc/myapp/config.txt
+
+
+This restores the file's expected SELinux context.
+
+Verify:
+
+ls -lZ /etc/myapp/config.txt
+
+
+Expected:
+
+system_u:object_r:myapp_etc_t:s0
+
+
+We did not have to guess the type.
+
+We discovered it using:
+
+matchpathcon
+
+Step 6. Restart and verify
+sudo systemctl restart myapp.service
+
+
+Check:
+
+systemctl status myapp.service
+
+
+Then:
+
+getenforce
+
+
+Expected:
+
+Enforcing
+
+
+Finally, test whether the application can actually read its configuration.
+
+If it still fails: Check for new AVC denials. A corrected label does not guarantee that every required policy permission exists.
+
+What if matchpathcon doesn't give the type you need?
+
+This is where your Week 12 homework becomes relevant.
+
+Imagine the instructor provides:
+
+/usr/local/src/myapp-policy/
+
+
+Inside that directory is an SELinux policy defining custom types.
+
+You can investigate:
+
+ls -lR /usr/local/src/myapp-policy/
+
+
+Search for type declarations:
+
+grep -R -n 'type ' /usr/local/src/myapp-policy/
+
+
+Suppose the policy contains:
+
+type myapp_t;
+type myapp_etc_t;
+type myapp_log_t;
+type myapp_var_lib_t;
+
+
+These are example type declarations.
+
+They suggest the following roles:
+
+Type	Intended resource
+myapp_t	Application process
+myapp_etc_t	Configuration files
+myapp_log_t	Log files
+myapp_var_lib_t	Application state files
+
+But the names alone do not prove which access permissions are allowed.
+
+You must also examine the policy's file-context mappings and allow rules.
+
+For example:
+
+grep -R -n 'allow ' /usr/local/src/myapp-policy/
+
+
+This helps you determine which operations the policy permits.
+
+If the correct labels are already applied but an AVC denial remains, you may need to create a separate policy module granting the specific missing permission, as in your Week 12 homework.
+
+Quick exam cheatsheet
+What you need to discover	Command
+Why the service failed	systemctl status SERVICE
+Service configuration and paths	systemctl cat SERVICE
+Recent service errors	journalctl -u SERVICE -n 50
+SELinux denials	ausearch -m AVC,USER_AVC -ts recent
+Actual file type	ls -lZ FILE
+Expected file type	matchpathcon FILE
+File-context rules	semanage fcontext -l
+Defined types in supplied policy	grep -R -n 'type ' DIRECTORY
+Policy rules in supplied source	grep -R -n 'allow ' DIRECTORY
+Restore expected file label	restorecon -v FILE
+Verify SELinux is enforcing	getenforce
+The most important thing to understand
+
+There are two different problems you might encounter.
+
+Problem A: Wrong file label
+
+Process: myapp_t
+File currently: default_t
+File should be: myapp_etc_t
+
+
+If the existing policy permits access to myapp_etc_t, you can fix the labeling problem with:
+
+sudo restorecon -v /etc/myapp/config.txt
+
+
+Problem B: Missing SELinux policy permission
+
+Process: myapp_t
+File: myapp_etc_t
+Access requested: read
+Result: denied
+
+
+Here, the file may already have the correct type.
+
+restorecon will not fix a missing permission.
+
+You need to investigate the policy and potentially add a rule allowing the necessary access.
+
+Remember this for your exam:
+
+systemctl cat helps discover what files a service uses.
+ausearch helps discover what SELinux blocked.
+ls -Z shows the actual type.
+matchpathcon shows the expected type.
+restorecon fixes incorrect labels.
+A policy module fixes missing policy permissions.
+
+That's the difference between finding the path, finding the type, and fixing the actual problem.
